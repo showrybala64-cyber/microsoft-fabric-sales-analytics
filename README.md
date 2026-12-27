@@ -1,40 +1,44 @@
-# Microsoft Fabric Sales Analytics: End-to-End Data Platform
+# 📈 Microsoft Fabric Sales Analytics
 
-A complete data engineering project on **Microsoft Fabric**. A public CSV file goes in at one end and an interactive **Power BI dashboard** comes out at the other. Every step runs inside one Fabric workspace: ingestion with a Data Factory pipeline, transformation with PySpark and Dataflow Gen2, a star schema in a Fabric Warehouse, a Direct Lake semantic model, and a dashboard with a dynamic metric switch.
+**32,718 order lines. $20.93M revenue. One Fabric workspace from raw CSV to a dynamic Power BI dashboard.**
 
-| | |
-|---|---|
-| **Data** | 32,718 order lines, 130 items, 12,387 customers, July 2019 to December 2021 |
-| **Revenue** | $20.93M across about 16K orders |
-| **Stack** | Fabric Data Factory, Lakehouse (OneLake, Delta), PySpark, Dataflow Gen2, Warehouse (T-SQL), Direct Lake, DAX, Power BI |
+An end-to-end data engineering project on **Microsoft Fabric**: a Data Factory pipeline ingests a CSV, PySpark and Dataflow Gen2 clean it, a Warehouse holds a star schema, a Direct Lake semantic model sits on top, and a Power BI report switches between Revenue, Orders and Average Unit Price with one slicer.
 
-## Screenshots
+![Sales Analytics Dashboard](docs/images/dashboard.png)
 
-**Workspace items** (pipeline, dataflow, Lakehouse, Warehouse, semantic model, report)
+## 📊 Project at a Glance
 
-![Workspace items](docs/images/01-workspace-items.png)
+| 🧾 Order lines | 👥 Customers | 🛒 Orders | 💰 Revenue | 🏷️ Avg Unit Price |
+|---|---|---|---|---|
+| 32,718 | 12,387 | 16,459 | $20.93M | $639.65 |
 
-**Pipeline `SalesAnalyticsIngest`**: Delete data, Copy data, Notebook, Dataflow
+| Layer | Fabric item | What it does |
+|---|---|---|
+| 📥 Ingest | Data Factory pipeline `SalesAnalyticsIngest` | Delete old files, copy `sales.csv` from GitHub, run the notebook, run the dataflow |
+| ⚙️ Transform | PySpark notebook and Dataflow Gen2 | Add Year and Month, split the customer name |
+| 🗄️ Store | Lakehouse and Warehouse | Delta tables for staging, star schema for reporting |
+| 🧠 Model | Direct Lake semantic model | Relationships and DAX measures, no data copy |
+| 📊 Report | Power BI report | Metric switch, dynamic titles, tooltip pages |
 
-![Pipeline](docs/images/02-pipeline.png)
+**Stack:** Fabric Data Factory, Lakehouse (OneLake, Delta), PySpark, Dataflow Gen2, Warehouse (T-SQL), Direct Lake, DAX, Power BI
 
-**Dataflow Gen2**: the customer name is split into first and last name
+## 📌 Business Questions
 
-![Dataflow Gen2](docs/images/03-dataflow-gen2.png)
+- How much revenue, how many orders and customers, and what average price per unit?
+- How did sales change from 2019 to 2021, and which months are strongest?
+- Which product models and product groups earn the most?
+- Is revenue growth driven by more orders or by higher prices?
 
-**Lakehouse `DataStaging_LakeHouse`** with the staging tables
+## 💡 Key Insights
 
-![Lakehouse](docs/images/04-lakehouse-tables.png)
+- 📅 **Revenue keeps growing:** $3.86M in 2019 (July to December only), $6.37M in 2020 and $10.69M in 2021, which is 68% above 2020.
+- 📈 **2021 builds through the year:** monthly revenue rises from $0.53M in January to a peak of $1.67M in November.
+- 🚲 **Road Bikes lead:** 57.3% of all revenue ($12.0M), then Mountain Bikes (31.8%) and Touring Bikes (8.4%). Clothing, tires, accessories and helmets together are about 2.5%.
+- 🥇 **Top models:** Road-150 is the top model overall ($5.55M). In 2021 alone Mountain-200 leads with $4.0M.
+- 🛒 **Orders and revenue move together:** in 2021 orders climb from 298 in January to 2,030 in November, so growth comes mostly from volume. The average order is about $1,272.
+- ⚠️ **Data caveats:** every line has quantity 1, tax is a flat 8%, and 2019 and 2020 contain only bikes, so year-over-year product mix comparisons are not like for like.
 
-**Warehouse `LT_Reporting_DWH`**, schema `Sales`
-
-![Warehouse](docs/images/05-warehouse-explorer.png)
-
-**Semantic model `LT_SalesReporting`** (Direct Lake)
-
-![Semantic model](docs/images/06-semantic-model.png)
-
-## Architecture
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
@@ -51,48 +55,58 @@ flowchart LR
     K --> L["Power BI dashboard"]
 ```
 
-## The data
+## 🛠️ What I Built
 
-`data/sales.csv` is the Microsoft Fabric sample sales dataset. One row is one line of one order.
-
-| Column | Meaning |
+| Step | Details |
 |---|---|
-| SalesOrderNumber, SalesOrderLineNumber | Order id and the line within the order |
-| OrderDate | Date of the order |
-| CustomerName, EmailAddress | The buyer |
-| Item | Product name, like `Road-250 Red, 44` (model, color, frame size) |
-| Quantity, UnitPrice, TaxAmount | Quantity is always 1 in this file, so units sold equals order lines |
+| 📥 Ingestion | Pipeline with four linked activities: Delete data, Copy data (HTTP source), Notebook, Dataflow |
+| 🧹 Cleaning | PySpark adds Year and Month; Dataflow Gen2 splits the customer name into first and last name |
+| 🗄️ Star schema | `Fact_Sales` plus `Dim_Customer`, `Dim_Item`, `Dim_Month`, `Dim_Metric`, loaded by a stored procedure, one year at a time |
+| 🏷️ Product roll-ups | Added `ProductGroup` (7 groups) and `ProductModel` (40 models) to `Dim_Item`, because ranking 130 color and size variants gave noisy charts |
+| 🧮 DAX | Base measures, a `Selected Metric` SWITCH measure, dynamic titles and tooltip measures |
+| 🎛️ Dashboard | Category slicer, Year slicer, KPI cards, trend chart, orders vs revenue combo, top 10 models, revenue by product group, three tooltip pages |
 
-Orders per year: 2019 has 1,201 lines (July to December only), 2020 has 2,733 and 2021 has 28,784. Total revenue is Quantity times UnitPrice, summed. Tax is a flat 8% of revenue.
+**Why `Dim_Metric` is a real table:** Direct Lake models cannot have calculated tables or columns, so the metric list lives in the Warehouse and a `SWITCH` measure reads the slicer.
 
-## Data model (star schema in the Warehouse `LT_Reporting_DWH`, schema `Sales`)
+## 🗺️ Data Model
+
+Star schema in the Warehouse `LT_Reporting_DWH`, schema `Sales`.
 
 | Table | One row is | Notes |
 |---|---|---|
-| `Fact_Sales` | One order line | 32,718 rows. Year and Month are stored as numbers. |
+| `Fact_Sales` | One order line | 32,718 rows, Year and Month stored as numbers |
 | `Dim_Customer` | One customer | 12,387 rows, key is the customer name |
-| `Dim_Item` | One item | 130 rows, plus **ProductGroup** (7 groups) and **ProductModel** (40 models) |
-| `Dim_Month` | One month | Month names, sorted by month number in the model |
-| `Dim_Metric` | One metric | Revenue, Orders, Avg Unit Price. It drives the dashboard metric switch and has no relationship. |
+| `Dim_Item` | One item | 130 rows, plus `ProductGroup` and `ProductModel` |
+| `Dim_Month` | One month | `MonthNumber` and `Months`, sorted by month number |
+| `Dim_Metric` | One metric | Revenue, Orders, Avg Unit Price. No relationship, it only drives the switch |
 
-Relationships in the semantic model (all one to many, single direction, dimension to fact): `Dim_Customer[CustomerID]`, `Dim_Item[ItemID]` and `Dim_Month[MonthNumber]` to the matching column in `Fact_Sales`.
+All relationships are one to many, single direction, from the dimension to `Fact_Sales`.
 
-## Repository layout
+![Semantic model](docs/images/06-semantic-model.png)
 
-```
-data/sales.csv                          the source data
-notebook/sales_notebook.py              PySpark: CSV to Delta table
-sql/01_create_schema_and_tables.sql     schema and all five tables
-sql/02_staging_view.sql                 view over the Lakehouse table
-sql/03_load_procedure.sql               stored procedure that loads the star schema
-sql/04_run_load.sql                     run it once per year
-sql/05_dim_item_enrichment.sql          ProductGroup and ProductModel
-sql/06_data_checks.sql                  row counts and sanity checks
-dax/measures.dax                        all measures, titles and tooltip measures
-docs/images/                            screenshots
-```
+## 🖼️ Build Screenshots
 
-## How to recreate it
+**Workspace items**
+
+![Workspace items](docs/images/01-workspace-items.png)
+
+**Pipeline `SalesAnalyticsIngest`**
+
+![Pipeline](docs/images/02-pipeline.png)
+
+**Dataflow Gen2: split the customer name**
+
+![Dataflow Gen2](docs/images/03-dataflow-gen2.png)
+
+**Lakehouse staging tables**
+
+![Lakehouse](docs/images/04-lakehouse-tables.png)
+
+**Warehouse `Sales` schema**
+
+![Warehouse](docs/images/05-warehouse-explorer.png)
+
+## ▶️ How to Recreate It
 
 You need a Fabric capacity. If the free Fabric trial is not available for your account, an **F2 capacity** works (about $0.36 per hour while running, so **pause it when you stop**).
 
@@ -110,16 +124,7 @@ You need a Fabric capacity. If the free Fabric trial is not available for your a
 8. **Semantic model.** In the Warehouse choose New semantic model, name it `LT_SalesReporting`, and select `Fact_Sales`, `Dim_Customer`, `Dim_Item`, `Dim_Month` and `Dim_Metric` (not the view). Create the relationships above, rename `Dim_Month[MonthName]` to `Months`, and set Sort by column to `MonthNumber`. Add the measures from `dax/measures.dax`.
 9. **Report.** Build the dashboard described below on `LT_SalesReporting`.
 
-## The dashboard
-
-- **Metric switch.** A **Category** slicer (`Dim_Metric[MetricName]`) switches the line chart, the Top 10 models chart and the product group chart between Revenue, Orders and Avg Unit Price, through the `Selected Metric` measure and a dynamic format string.
-- **Dynamic titles.** Titles such as "Top 10 Models by Revenue, 2021" are built from the selected metric and the Year slicer (`Year Label`).
-- **Report-page tooltips.** Hovering a chart shows a small tooltip page with the name, year and revenue, orders and average values.
-- **KPI cards** (revenue, quantity, orders, customers, average unit price) ignore the slicers through Edit interactions, so they always show the totals.
-- **Orders vs Revenue** combo chart ignores the metric switch and reacts only to Year and Month.
-- **Top 10 models** and **product groups** replace the original item and customer charts. Ranking 130 color and size variants gave ties and noise, and most customers buy once.
-
-## Lessons learned
+## 🧠 Lessons Learned
 
 | Problem | Cause | Fix |
 |---|---|---|
@@ -133,6 +138,30 @@ You need a Fabric capacity. If the free Fabric trial is not available for your a
 
 Habits that paid off: check row counts and distinct counts after every load, make every load safe to re-run, and pause the capacity when you are done.
 
-## Credits
+Habits that paid off: check row counts and distinct counts after every load, make every load safe to re-run, and pause the capacity when you are done.
 
-The pipeline design and the original schema, load procedure and sales file come from a public Microsoft Fabric end-to-end tutorial ([video](https://www.youtube.com/watch?v=tBkvwY1ShA0)). The sample data is Microsoft Fabric sample data. The scripts here are adapted from that work, with the fixes and the dashboard layer added in this project: `ProductGroup` and `ProductModel`, `Dim_Month`, `Dim_Metric`, the customer key fix, the staging view, the notebook write mode, the DAX measures and the dynamic dashboard.
+## 📂 Repository
+
+| Path | Contents |
+|---|---|
+| `data/sales.csv` | Source data (Microsoft Fabric sample sales data) |
+| `notebook/sales_notebook.py` | PySpark: CSV to Delta table |
+| `sql/01_create_schema_and_tables.sql` | Schema and all five tables |
+| `sql/02_staging_view.sql` | View over the Lakehouse table |
+| `sql/03_load_procedure.sql` | Stored procedure that loads the star schema |
+| `sql/04_run_load.sql` | Run the load once per year |
+| `sql/05_dim_item_enrichment.sql` | `ProductGroup` and `ProductModel` |
+| `sql/06_data_checks.sql` | Row counts and sanity checks |
+| `dax/measures.dax` | All measures, titles and tooltip measures |
+| `docs/images/` | Dashboard and build screenshots |
+
+## 🙏 Credits
+
+The pipeline design, original schema and load procedure, and the sample sales file come from a public Microsoft Fabric end-to-end tutorial. The scripts here are adapted from it, with these additions: `ProductGroup` and `ProductModel`, `Dim_Month`, `Dim_Metric`, the one-row-per-customer fix, the staging view, the notebook write mode, the DAX measures and the dynamic dashboard.
+
+## 👤 About Me
+
+**Lourdu Bala Showry Kata**
+M.S. Information Systems (Data Analytics), Central Michigan University | GPA 3.98
+
+Built as a learning project.
