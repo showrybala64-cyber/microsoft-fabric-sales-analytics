@@ -8,7 +8,31 @@ A complete data engineering project on **Microsoft Fabric**. A public CSV file g
 | **Revenue** | $20.93M across about 16K orders |
 | **Stack** | Fabric Data Factory, Lakehouse (OneLake, Delta), PySpark, Dataflow Gen2, Warehouse (T-SQL), Direct Lake, DAX, Power BI |
 
-<!-- SCREENSHOTS -->
+## Screenshots
+
+**Workspace items** (pipeline, dataflow, Lakehouse, Warehouse, semantic model, report)
+
+![Workspace items](docs/images/01-workspace-items.png)
+
+**Pipeline `SalesAnalyticsIngest`**: Delete data, Copy data, Notebook, Dataflow
+
+![Pipeline](docs/images/02-pipeline.png)
+
+**Dataflow Gen2**: the customer name is split into first and last name
+
+![Dataflow Gen2](docs/images/03-dataflow-gen2.png)
+
+**Lakehouse `DataStaging_LakeHouse`** with the staging tables
+
+![Lakehouse](docs/images/04-lakehouse-tables.png)
+
+**Warehouse `LT_Reporting_DWH`**, schema `Sales`
+
+![Warehouse](docs/images/05-warehouse-explorer.png)
+
+**Semantic model `LT_SalesReporting`** (Direct Lake)
+
+![Semantic model](docs/images/06-semantic-model.png)
 
 ## Architecture
 
