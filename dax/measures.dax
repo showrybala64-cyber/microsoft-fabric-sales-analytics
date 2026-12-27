@@ -1,0 +1,77 @@
+// ============================================================
+// DAX measures for the semantic model LT_SalesReporting
+// Add each one with: select Fact_Sales > New measure
+// (Direct Lake does not allow calculated columns or calculated tables,
+//  which is why the metric switch uses the Dim_Metric table + a SWITCH measure.)
+// ============================================================
+
+// ---------- Base measures ----------
+Total Revenue = SUMX(Fact_Sales, Fact_Sales[Quantity] * Fact_Sales[UnitPrice])
+
+Total Orders = DISTINCTCOUNT(Fact_Sales[SalesOrderNumber])
+
+Total Customers = DISTINCTCOUNT(Fact_Sales[CustomerID])
+
+Total Quantity = SUM(Fact_Sales[Quantity])
+
+Average Order Value = DIVIDE([Total Revenue], [Total Orders])
+
+Total Tax = SUM(Fact_Sales[TaxAmount])
+
+Tax Rate = DIVIDE([Total Tax], [Total Revenue])          // format as %
+
+Avg Unit Price = DIVIDE([Total Revenue], [Total Quantity])
+
+
+// ---------- Metric switch (Category slicer on Dim_Metric[MetricName]) ----------
+// Dim_Metric has no relationship to any table: it only drives this measure.
+Selected Metric =
+SWITCH(
+    SELECTEDVALUE(Dim_Metric[MetricName], "Revenue"),
+    "Revenue",        [Total Revenue],
+    "Orders",         [Total Orders],
+    "Avg Unit Price", [Avg Unit Price]
+)
+
+// Format string expression for [Selected Metric]
+// (Properties pane > Formatting > Format: Dynamic > Format string expression)
+SWITCH(
+    SELECTEDVALUE(Dim_Metric[MetricName], "Revenue"),
+    "Revenue",        "$#,0",
+    "Orders",         "#,0",
+    "Avg Unit Price", "$#,0.00"
+)
+
+
+// ---------- Dynamic chart titles (chart title > fx > Field value) ----------
+Year Label =
+IF(
+    ISFILTERED(Fact_Sales[Year]),
+    CONCATENATEX(VALUES(Fact_Sales[Year]), Fact_Sales[Year], ", ", Fact_Sales[Year], ASC),
+    "All Years"
+)
+
+Title Trend =
+SELECTEDVALUE(Dim_Metric[MetricName], "Revenue") & " by Month, " & [Year Label]
+
+Title Items =
+"Top 10 Models by " & SELECTEDVALUE(Dim_Metric[MetricName], "Revenue") & ", " & [Year Label]
+
+Title Groups =
+SELECTEDVALUE(Dim_Metric[MetricName], "Revenue") & " by Product Group, " & [Year Label]
+
+
+// ---------- Tooltip measures (report-page tooltips) ----------
+// First line of the tooltip card: the hovered model, group or month, plus the year.
+// ISFILTERED keeps the model name on the model chart, even for a group with one model.
+Hover Title =
+COALESCE(
+    IF(ISFILTERED(Dim_Item[ProductModel]), SELECTEDVALUE(Dim_Item[ProductModel])),
+    SELECTEDVALUE(Dim_Customer[CustomerName]),
+    SELECTEDVALUE(Dim_Item[ProductGroup]),
+    SELECTEDVALUE(Dim_Month[Months])
+) & ", " & [Year Label]
+
+// Share of total revenue (format as %), used on the model tooltip
+Item Revenue Share =
+DIVIDE([Total Revenue], CALCULATE([Total Revenue], ALL(Dim_Item)))
