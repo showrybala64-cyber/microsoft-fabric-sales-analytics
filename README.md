@@ -108,7 +108,7 @@ All relationships are one to many, single direction, from the dimension to `Fact
 
 ## ▶️ How to Recreate It
 
-You need a Fabric capacity. If the free Fabric trial is not available for your account, an **F2 capacity** works (about $0.36 per hour while running, so **pause it when you stop**).
+You need a Fabric Account
 
 1. **Workspace and Lakehouse.** Create a workspace on your capacity (this project used `Fabrics_Sales_Project`) and a Lakehouse named `DataStaging_LakeHouse`.
 2. **Host the file.** Put `data/sales.csv` in a public GitHub repo (this one works). The raw URL base is `https://raw.githubusercontent.com/<you>/<repo>/main/` and the relative path is `data/sales.csv`.
