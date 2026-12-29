@@ -106,24 +106,6 @@ All relationships are one to many, single direction, from the dimension to `Fact
 
 ![Warehouse](docs/images/05-warehouse-explorer.png)
 
-## ▶️ How to Recreate It
-
-You need a Fabric Account
-
-1. **Workspace and Lakehouse.** Create a workspace on your capacity (this project used `Fabrics_Sales_Project`) and a Lakehouse named `DataStaging_LakeHouse`.
-2. **Host the file.** Put `data/sales.csv` in a public GitHub repo (this one works). The raw URL base is `https://raw.githubusercontent.com/<you>/<repo>/main/` and the relative path is `data/sales.csv`.
-3. **Pipeline `SalesAnalyticsIngest`** with four activities joined by On completion links:
-   1. **Delete data**: delete `*.csv` (wildcard, recursive) in `Files/SourceFilesSales`, so a second run never leaves two copies.
-   2. **Copy data**: source is an HTTP connection (CSV, first row is the header); destination is `DataStaging_LakeHouse`, as a file in `Files/SourceFilesSales`. Make sure the destination points at your existing Lakehouse, because creating the connection inside the activity can make a new, empty Lakehouse.
-   3. **Notebook**: runs the notebook in step 4.
-   4. **Dataflow**: runs the dataflow in step 5.
-4. **Notebook.** Paste `notebook/sales_notebook.py` cell by cell and attach the Lakehouse. It adds Year and Month and saves the Delta table `Sales_Data`. It uses `overwrite`, so it is safe to re-run.
-5. **Dataflow Gen2.** Get data from the Lakehouse table, select `CustomerName`, then Transform, Split column, By delimiter (space, each occurrence, 2 columns), and rename the results to `FirstName` and `LastName`. Set the destination to the Lakehouse with the update method **Replace** (without a destination the dataflow runs and writes nothing). Publish it, then add it to the pipeline. The output table is `new_sales_data_2`.
-6. **Run the pipeline once**, then check the Lakehouse for the table `new_sales_data_2`.
-7. **Warehouse.** Create a Warehouse `LT_Reporting_DWH` and run the files in `sql/` in order, one at a time: 01, 02, 03, 04, 05, then 06 to check the results.
-8. **Semantic model.** In the Warehouse choose New semantic model, name it `LT_SalesReporting`, and select `Fact_Sales`, `Dim_Customer`, `Dim_Item`, `Dim_Month` and `Dim_Metric` (not the view). Create the relationships above, rename `Dim_Month[MonthName]` to `Months`, and set Sort by column to `MonthNumber`. Add the measures from `dax/measures.dax`.
-9. **Report.** Build the dashboard described below on `LT_SalesReporting`.
-
 ## 🧠 Lessons Learned
 
 | Problem | Cause | Fix |
