@@ -140,7 +140,7 @@ Habits that paid off: check row counts and distinct counts after every load, mak
 
 ## 🙏 Credits
 
-The pipeline design, original schema and load procedure, and the sample sales file come from a public Microsoft Fabric end-to-end tutorial. The scripts here are adapted from it, with these additions: `ProductGroup` and `ProductModel`, `Dim_Month`, `Dim_Metric`, the one-row-per-customer fix, the staging view, the notebook write mode, the pipeline's truncate and year-by-year load steps, the DAX measures and the dynamic dashboard.
+The idea for this project came from a public Microsoft Fabric end-to-end tutorial, which also provided the sample sales file. I designed and rebuilt the pipeline, Warehouse, semantic model and report myself in my own Fabric workspace, and made my own changes to it: `ProductGroup` and `ProductModel`, `Dim_Month`, `Dim_Metric`, the one-row-per-customer fix, the staging view, the notebook write mode, the pipeline's truncate and year-by-year load steps, the DAX measures and the dynamic dashboard.
 
 ## 👤 About Me
 
